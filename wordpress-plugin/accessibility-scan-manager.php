@@ -19,6 +19,7 @@ define( 'ACC_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 require_once ACC_PLUGIN_PATH . 'includes/class-acc-installer.php';
 require_once ACC_PLUGIN_PATH . 'includes/class-acc-db.php';
 require_once ACC_PLUGIN_PATH . 'includes/class-acc-violation-classification.php';
+require_once ACC_PLUGIN_PATH . 'includes/class-acc-xlsx-exporter.php';
 require_once ACC_PLUGIN_PATH . 'includes/class-acc-admin.php';
 require_once ACC_PLUGIN_PATH . 'includes/class-acc-plugin.php';
 require_once ACC_PLUGIN_PATH . 'includes/class-acc-scanner-client.php';

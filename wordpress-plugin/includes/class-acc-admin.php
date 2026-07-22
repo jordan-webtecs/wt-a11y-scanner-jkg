@@ -77,6 +77,10 @@ class ACC_Admin {
 			self::handle_fetch_scan_results();
 		}
 
+		if ( self::SCAN_JOBS_SLUG === $page && 'export_scan_excel' === $action && 'GET' === strtoupper( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+			self::handle_export_scan_excel();
+		}
+
 		if ( self::VIOLATIONS_SLUG === $page && 'save_violation_workflow' === $action && 'POST' === strtoupper( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
 			self::handle_save_violation_workflow();
 		}
@@ -314,6 +318,30 @@ class ACC_Admin {
 				'scan_id'  => $scan_id,
 			)
 		);
+	}
+
+	private static function handle_export_scan_excel() {
+		$scan_id = self::get_scan_id_param();
+
+		if ( $scan_id <= 0 ) {
+			self::redirect_with_notice( 'scan_export_failed', self::SCAN_JOBS_SLUG );
+		}
+
+		check_admin_referer( 'acc_export_scan_excel_' . $scan_id );
+
+		$site = self::get_or_create_local_site();
+		$scan = ACC_DB::get_scan_detail_for_site( (int) $site['id'], $scan_id );
+
+		if ( empty( $scan ) || 'completed' !== (string) $scan['status'] ) {
+			self::redirect_with_notice( 'scan_export_unavailable', self::SCAN_JOBS_SLUG, array( 'acc_view' => 'detail', 'scan_id' => $scan_id ) );
+		}
+
+		$violations = ACC_DB::list_scan_violations_for_site_scan( (int) $site['id'], $scan_id );
+		$result     = ACC_XLSX_Exporter::stream_scan_export( $site, $scan, $violations );
+
+		if ( is_wp_error( $result ) ) {
+			self::redirect_with_notice( 'scan_export_failed', self::SCAN_JOBS_SLUG, array( 'acc_view' => 'detail', 'scan_id' => $scan_id ) );
+		}
 	}
 
 	private static function handle_save_violation_workflow() {
@@ -887,6 +915,10 @@ class ACC_Admin {
 					<input type="hidden" name="scan_id" value="<?php echo esc_attr( (string) $scan['id'] ); ?>" />
 					<?php submit_button( __( 'Fetch Results', 'accessibility-scan-manager' ), 'secondary', 'submit', false ); ?>
 				</form>
+
+				<p>
+					<a class="button button-secondary" href="<?php echo esc_url( self::get_scan_excel_export_url( (int) $scan['id'] ) ); ?>"><?php echo esc_html__( 'Download Excel', 'accessibility-scan-manager' ); ?></a>
+				</p>
 			<?php endif; ?>
 
 			<table class="form-table" role="presentation">
@@ -1617,6 +1649,14 @@ class ACC_Admin {
 				'class'   => 'notice notice-error',
 				'message' => __( 'The completed scan results could not be fetched or stored locally.', 'accessibility-scan-manager' ),
 			),
+			'scan_export_unavailable' => array(
+				'class'   => 'notice notice-warning',
+				'message' => __( 'Excel export is available only for completed scans.', 'accessibility-scan-manager' ),
+			),
+			'scan_export_failed' => array(
+				'class'   => 'notice notice-error',
+				'message' => __( 'The Excel export could not be generated.', 'accessibility-scan-manager' ),
+			),
 			'violation_updated' => array(
 				'class'   => 'notice notice-success is-dismissible',
 				'message' => __( 'Violation workflow and notes updated.', 'accessibility-scan-manager' ),
@@ -1761,6 +1801,19 @@ class ACC_Admin {
 			),
 			admin_url( 'admin.php' )
 		);
+	}
+
+	private static function get_scan_excel_export_url( $scan_id ) {
+		$url = add_query_arg(
+			array(
+				'page'       => self::SCAN_JOBS_SLUG,
+				'acc_action' => 'export_scan_excel',
+				'scan_id'    => absint( $scan_id ),
+			),
+			admin_url( 'admin.php' )
+		);
+
+		return wp_nonce_url( $url, 'acc_export_scan_excel_' . absint( $scan_id ) );
 	}
 
 	private static function get_scan_jobs_page_url() {

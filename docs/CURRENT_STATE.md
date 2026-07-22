@@ -320,6 +320,11 @@ Accessibility Scan Manager MVP
   - selected occurrences can be bulk-updated to one workflow status
   - row actions include `Save` and `Full Detail`
   - the single-violation detail screen remains available for full detail review
+- Completed scan Excel export implemented in `/wordpress-plugin`:
+  - completed scan detail screens now include a `Download Excel` action
+  - exported workbooks include a `Summary` landing sheet with site, scan metadata, and violation summary counts
+  - exported workbooks include one sheet per rule ID with occurrence-level violation details
+  - workflow status, notes, and row actions are excluded from rule-specific export sheets
 
 ## Current Focus
 Continue tightening MVP reliability and review usability on top of the working scan flow, now with rescan comparison, pagination, classification filters, scanner job persistence, and faster grouped violation triage in place.

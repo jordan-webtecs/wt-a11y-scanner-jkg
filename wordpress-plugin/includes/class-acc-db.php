@@ -287,6 +287,44 @@ class ACC_DB {
 		);
 	}
 
+	public static function list_scan_violations_for_site_scan( $site_id, $scan_id ) {
+		global $wpdb;
+
+		$tables = self::table_names();
+
+		return $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT
+					violations.id,
+					violations.rule_id,
+					COALESCE(NULLIF(violations.impact, ''), 'unknown') AS impact,
+					violations.help,
+					violations.help_url,
+					violations.description,
+					violations.html_snippet,
+					violations.target_json,
+					violations.tags_json,
+					violations.fingerprint,
+					violations.workflow_status,
+					violations.first_seen_at,
+					violations.last_seen_at,
+					scan_urls.url,
+					scan_urls.normalized_url
+				FROM {$tables['violations']} violations
+				INNER JOIN {$tables['scan_urls']} scan_urls
+					ON scan_urls.id = violations.scan_url_id
+				INNER JOIN {$tables['scans']} scans
+					ON scans.id = scan_urls.scan_id
+				WHERE scans.site_id = %d
+					AND scan_urls.scan_id = %d
+				ORDER BY violations.rule_id ASC, violations.last_seen_at DESC, violations.id DESC",
+				(int) $site_id,
+				(int) $scan_id
+			),
+			ARRAY_A
+		);
+	}
+
 	public static function list_violation_summaries_for_site( $site_id, array $filters = array() ) {
 		global $wpdb;
 

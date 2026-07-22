@@ -128,8 +128,8 @@ Build the internal admin UI for current-site settings/configuration, scan jobs, 
   - [x] WCAG A
   - [x] WCAG AA
   - [x] Best Practice
+- [x] Add Excel export for completed scan detail data
 - [ ] Add CSV export for violations
-- [ ] Add CSV export for scan detail data
 - [x] Add grouped bulk workflow editing
 - [x] Add inline occurrence workflow editing from grouped detail
 - [x] Add workflow status filtering on grouped violation detail occurrences
