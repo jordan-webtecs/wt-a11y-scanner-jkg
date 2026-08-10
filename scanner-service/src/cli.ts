@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { parseScanUrls, scanUrls } from './lib/scan';
+import { scanRequest } from './lib/scan';
 import { renderHtmlReport } from './report/html-report';
 import type { ScanRequest } from './types';
 
@@ -127,11 +127,10 @@ async function buildScanRequest(options: CliOptions): Promise<{ inputMode: strin
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
   const { inputMode, request } = await buildScanRequest(options);
-  const urls = await parseScanUrls(request);
 
-  console.log(`Scanning ${urls.length} URL(s)...`);
-
-  const { results, failures } = await scanUrls(urls);
+  const { urls, results, failures } = await scanRequest(request, (resolvedUrls) => {
+    console.log(`Scanning ${resolvedUrls.length} URL(s)...`);
+  });
   const html = renderHtmlReport({
     title: options.title,
     generatedAt: new Date().toISOString(),

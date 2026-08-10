@@ -325,6 +325,13 @@ Accessibility Scan Manager MVP
   - exported workbooks include a `Summary` landing sheet with site, scan metadata, and violation summary counts
   - exported workbooks include one sheet per rule ID with occurrence-level violation details
   - workflow status, notes, and row actions are excluded from rule-specific export sheets
+- Scanner-service browser-like sitemap fetch reliability pass implemented in `/scanner-service`:
+  - sitemap-mode jobs now resolve sitemap URLs inside the queued background job
+  - sitemap XML is fetched through Playwright/Chromium instead of plain Node fetch when running scans
+  - sitemap discovery and page scans reuse one browser context per run so cookies, User-Agent, and browser-style headers stay consistent
+  - page scans remain sequential and now include a configurable delay between page requests
+  - `SCANNER_USER_AGENT` and `SCANNER_REQUEST_DELAY_MS` environment overrides were added
+  - scanner job persistence now preserves the original scan request so queued sitemap jobs can resume correctly after restarts
 
 ## Current Focus
 Continue tightening MVP reliability and review usability on top of the working scan flow, now with rescan comparison, pagination, classification filters, scanner job persistence, and faster grouped violation triage in place.

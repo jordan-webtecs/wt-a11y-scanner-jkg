@@ -87,6 +87,16 @@ scanner-service/data/scan-jobs.json
 
 The store preserves submitted job state and completed results across scanner service restarts. Jobs that were queued or interrupted while running are restored as queued and resumed on startup.
 
+### `SCANNER_USER_AGENT`
+
+Optional. Defaults to a stable Chrome-like User-Agent for Playwright browser contexts.
+
+### `SCANNER_REQUEST_DELAY_MS`
+
+Optional. Defaults to `750`.
+
+This delay is applied between page scans while keeping requests sequential. Set it higher for hosts that challenge scanner traffic based on request pattern.
+
 ## Setup
 
 ```powershell
@@ -297,7 +307,9 @@ Successful response:
 Sitemap behavior:
 - supports standard XML sitemap files
 - supports sitemap index files
-- resolves sitemap URLs before creating the job
+- resolves sitemap URLs inside the queued job
+- fetches sitemap XML through Playwright/Chromium with browser-like headers
+- reuses one browser context for sitemap discovery and page scans within a run
 - scans up to `100` discovered URLs per sitemap job
 
 ### `GET /api/scans/:jobId`

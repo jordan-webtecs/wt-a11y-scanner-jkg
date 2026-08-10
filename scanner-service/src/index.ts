@@ -1,6 +1,6 @@
 import express from 'express';
 import { loadJobStore, saveJobStore } from './lib/job-store';
-import { parseScanUrls, scanSingleUrl, scanUrls } from './lib/scan';
+import { parseScanUrls, scanRequest, scanSingleUrl } from './lib/scan';
 import { parseScanUrl, sanitizeErrorMessage } from './lib/url';
 import type { ScanJob, ScanRequest } from './types';
 
@@ -74,8 +74,11 @@ async function runScanJob(jobId: string): Promise<void> {
   persistJobs();
 
   try {
-    const parsedUrls = await parseScanUrls({ urls: job.urls });
-    const { results, failures } = await scanUrls(parsedUrls);
+    const payload = job.request ?? { urls: job.urls };
+    const { results, failures } = await scanRequest(payload, (urls) => {
+      job.urls = urls.map((url) => url.toString());
+      persistJobs();
+    });
 
     job.results = results;
     job.failures = failures;
@@ -127,12 +130,17 @@ app.post('/scan', async (req: express.Request, res: express.Response) => {
 
 app.post('/api/scans', requireApiKey, async (req: express.Request, res: express.Response) => {
   try {
-    const parsedUrls = await parseScanUrls(req.body as ScanRequest);
+    const payload = req.body as ScanRequest;
+    const isSitemapScan = payload.mode === 'sitemap' || Boolean(payload.sitemapUrl);
+    const parsedUrls = isSitemapScan ? [] : await parseScanUrls(payload);
     const jobId = createJobId();
     const job: ScanJob = {
       id: jobId,
       status: 'queued',
       urls: parsedUrls.map((url) => url.toString()),
+      request: isSitemapScan
+        ? { mode: 'sitemap', sitemapUrl: payload.sitemapUrl }
+        : { urls: parsedUrls.map((url) => url.toString()) },
       createdAt: new Date().toISOString()
     };
 

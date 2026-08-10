@@ -353,3 +353,17 @@ This reduces the number of clicks required to process violation workflow status 
 - The main violations screen defaults to active review items
 - Grouped summaries should surface one direct review action, with occurrence-level workflow filtering handled on the grouped detail screen
 - Future workflow usability improvements should prefer the grouped detail screen before adding deeper pages
+
+---
+
+### 2026-08-10 - Browser-like sitemap fetching
+**Decision:** Fetch sitemap XML through Playwright/Chromium during sitemap-mode scanner jobs and reuse the same browser context for sitemap discovery and page scans.
+
+**Reason:**
+SiteGround Antibot AI can challenge plain Node fetch requests even when the sitemap loads normally in a browser. Using the same browser-like context for sitemap discovery and page scanning keeps User-Agent, headers, redirects, and cookies consistent without changing the WordPress API contract.
+
+**Implications:**
+- Sitemap URLs are resolved inside the queued scanner job rather than before job creation
+- The scanner continues to process requests sequentially
+- `SCANNER_USER_AGENT` and `SCANNER_REQUEST_DELAY_MS` can tune scanner behavior per environment
+- Existing completed jobs remain readable, and queued sitemap jobs persist their original request for restart recovery

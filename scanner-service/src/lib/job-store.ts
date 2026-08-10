@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { ScanFailure, ScanJob, ScanJobStatus, ScanResponse } from '../types';
+import type { ScanFailure, ScanJob, ScanJobStatus, ScanRequest, ScanResponse } from '../types';
 
 interface PersistedJobStore {
   nextJobNumber: number;
@@ -31,6 +31,31 @@ function isScanFailureArray(value: unknown): value is ScanFailure[] {
   return Array.isArray(value);
 }
 
+function sanitizeLoadedScanRequest(value: unknown): ScanRequest | undefined {
+  if (!value || typeof value !== 'object') {
+    return undefined;
+  }
+
+  const record = value as Record<string, unknown>;
+
+  if (record.mode === 'sitemap' || typeof record.sitemapUrl === 'string') {
+    return {
+      mode: 'sitemap',
+      sitemapUrl: typeof record.sitemapUrl === 'string' ? record.sitemapUrl : undefined
+    };
+  }
+
+  if (isStringArray(record.urls)) {
+    return { urls: record.urls };
+  }
+
+  if (typeof record.url === 'string') {
+    return { url: record.url };
+  }
+
+  return undefined;
+}
+
 function sanitizeLoadedJob(value: unknown): ScanJob | null {
   if (!value || typeof value !== 'object') {
     return null;
@@ -48,6 +73,11 @@ function sanitizeLoadedJob(value: unknown): ScanJob | null {
     urls: record.urls,
     createdAt: record.createdAt
   };
+  const request = sanitizeLoadedScanRequest(record.request);
+
+  if (request) {
+    job.request = request;
+  }
 
   if (typeof record.startedAt === 'string') {
     job.startedAt = record.startedAt;

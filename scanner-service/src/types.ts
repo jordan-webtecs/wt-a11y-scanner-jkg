@@ -41,6 +41,7 @@ export interface ScanJob {
   id: string;
   status: ScanJobStatus;
   urls: string[];
+  request?: ScanRequest;
   createdAt: string;
   startedAt?: string;
   finishedAt?: string;

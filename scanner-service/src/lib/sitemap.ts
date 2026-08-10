@@ -2,6 +2,8 @@ import { normalizeUrl, parseScanUrl } from './url';
 
 const MAX_SITEMAP_URLS = 100;
 
+type SitemapXmlFetcher = (sitemapUrl: string) => Promise<string>;
+
 function decodeXmlEntities(value: string): string {
   return value
     .replace(/&amp;/g, '&')
@@ -30,7 +32,8 @@ async function collectUrlsFromSitemap(
   sitemapUrl: URL,
   discoveredUrls: URL[],
   seenPageUrls: Set<string>,
-  seenSitemaps: Set<string>
+  seenSitemaps: Set<string>,
+  fetchXml: SitemapXmlFetcher
 ): Promise<void> {
   const normalizedSitemapUrl = normalizeUrl(sitemapUrl);
 
@@ -40,7 +43,7 @@ async function collectUrlsFromSitemap(
 
   seenSitemaps.add(normalizedSitemapUrl);
 
-  const xml = await fetchSitemapXml(normalizedSitemapUrl);
+  const xml = await fetchXml(normalizedSitemapUrl);
   const locValues = extractLocValues(xml);
 
   if (/<sitemapindex[\s>]/i.test(xml)) {
@@ -53,7 +56,7 @@ async function collectUrlsFromSitemap(
         return;
       }
 
-      await collectUrlsFromSitemap(parseScanUrl(locValue), discoveredUrls, seenPageUrls, seenSitemaps);
+      await collectUrlsFromSitemap(parseScanUrl(locValue), discoveredUrls, seenPageUrls, seenSitemaps, fetchXml);
     }
 
     return;
@@ -84,13 +87,13 @@ async function collectUrlsFromSitemap(
   }
 }
 
-export async function parseSitemapUrls(sitemapUrl: string | undefined): Promise<URL[]> {
+export async function parseSitemapUrls(sitemapUrl: string | undefined, fetchXml: SitemapXmlFetcher = fetchSitemapXml): Promise<URL[]> {
   const parsedSitemapUrl = parseScanUrl(sitemapUrl);
   const discoveredUrls: URL[] = [];
   const seenPageUrls = new Set<string>();
   const seenSitemaps = new Set<string>();
 
-  await collectUrlsFromSitemap(parsedSitemapUrl, discoveredUrls, seenPageUrls, seenSitemaps);
+  await collectUrlsFromSitemap(parsedSitemapUrl, discoveredUrls, seenPageUrls, seenSitemaps, fetchXml);
 
   if (discoveredUrls.length === 0) {
     throw new Error('Sitemap did not produce any scan URLs');
