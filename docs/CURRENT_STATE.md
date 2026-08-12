@@ -332,6 +332,11 @@ Accessibility Scan Manager MVP
   - page scans remain sequential and now include a configurable delay between page requests
   - `SCANNER_USER_AGENT` and `SCANNER_REQUEST_DELAY_MS` environment overrides were added
   - scanner job persistence now preserves the original scan request so queued sitemap jobs can resume correctly after restarts
+- Scanner-service sitemap URL filtering implemented in `/scanner-service`:
+  - sitemap discovery now skips obvious non-HTML entries before Playwright page scanning
+  - skipped URL patterns include PDFs, `?ddownload=` links, images, fonts, archives, media, and other common asset/document extensions
+  - manual URL scans still accept explicitly submitted URLs
+  - PDF accessibility review remains separate from the MVP web-page scanner
 
 ## Current Focus
 Continue tightening MVP reliability and review usability on top of the working scan flow, now with rescan comparison, pagination, classification filters, scanner job persistence, and faster grouped violation triage in place.

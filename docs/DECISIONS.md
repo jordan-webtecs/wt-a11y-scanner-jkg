@@ -367,3 +367,16 @@ SiteGround Antibot AI can challenge plain Node fetch requests even when the site
 - The scanner continues to process requests sequentially
 - `SCANNER_USER_AGENT` and `SCANNER_REQUEST_DELAY_MS` can tune scanner behavior per environment
 - Existing completed jobs remain readable, and queued sitemap jobs persist their original request for restart recovery
+
+---
+
+### 2026-08-12 - Skip non-HTML sitemap entries
+**Decision:** Sitemap-mode scans should skip obvious non-HTML URLs before page scanning, including PDFs, downloadable file URLs, images, fonts, archives, and media.
+
+**Reason:**
+The MVP scanner is for rendered HTML web pages. PDF and document accessibility review will be handled separately, and attempting to navigate direct download URLs creates noisy partial scan failures without useful axe results.
+
+**Implications:**
+- Sitemap scans produce cleaner completed results when sitemaps include documents or downloads
+- Manual URL scans still allow explicitly submitted URLs
+- This does not add PDF scanning or document accessibility auditing to the MVP

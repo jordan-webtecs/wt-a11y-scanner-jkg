@@ -310,6 +310,7 @@ Sitemap behavior:
 - resolves sitemap URLs inside the queued job
 - fetches sitemap XML through Playwright/Chromium with browser-like headers
 - reuses one browser context for sitemap discovery and page scans within a run
+- skips obvious non-HTML sitemap entries such as PDFs, downloadable files, images, fonts, archives, and media
 - scans up to `100` discovered URLs per sitemap job
 
 ### `GET /api/scans/:jobId`

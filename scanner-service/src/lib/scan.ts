@@ -49,9 +49,13 @@ async function fetchSitemapXmlWithContext(context: BrowserContext, sitemapUrl: s
       throw new Error(`Failed to fetch sitemap: HTTP ${response.status()}`);
     }
 
-    const responseText = await response.text();
+    const responseText = await response.text().catch(async () => {
+      await page.waitForTimeout(500);
 
-    if (response.headers()['sg-captcha'] || responseText.includes('/.well-known/sgcaptcha/')) {
+      return await page.content();
+    });
+
+    if (response.headers()['sg-captcha'] || responseText.includes('/.well-known/sgcaptcha/') || responseText.includes('Checking the site connection security')) {
       throw new Error('Sitemap request was challenged by SiteGround SG-Captcha');
     }
 

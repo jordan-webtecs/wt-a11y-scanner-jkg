@@ -1,6 +1,46 @@
 import { normalizeUrl, parseScanUrl } from './url';
 
 const MAX_SITEMAP_URLS = 100;
+const NON_HTML_EXTENSIONS = new Set([
+  '.avi',
+  '.css',
+  '.csv',
+  '.doc',
+  '.docx',
+  '.eot',
+  '.gif',
+  '.gz',
+  '.ico',
+  '.jpeg',
+  '.jpg',
+  '.js',
+  '.json',
+  '.m4a',
+  '.mov',
+  '.mp3',
+  '.mp4',
+  '.ogg',
+  '.otf',
+  '.pdf',
+  '.png',
+  '.ppt',
+  '.pptx',
+  '.rar',
+  '.svg',
+  '.tar',
+  '.tif',
+  '.tiff',
+  '.ttf',
+  '.wav',
+  '.webm',
+  '.webp',
+  '.woff',
+  '.woff2',
+  '.xls',
+  '.xlsx',
+  '.xml',
+  '.zip'
+]);
 
 type SitemapXmlFetcher = (sitemapUrl: string) => Promise<string>;
 
@@ -16,6 +56,26 @@ function decodeXmlEntities(value: string): string {
 function extractLocValues(xml: string): string[] {
   const matches = xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/gi);
   return Array.from(matches, (match) => decodeXmlEntities(match[1].trim()));
+}
+
+function getLowercasePathExtension(pathname: string): string {
+  const lastSlashIndex = pathname.lastIndexOf('/');
+  const filename = lastSlashIndex >= 0 ? pathname.slice(lastSlashIndex + 1) : pathname;
+  const lastDotIndex = filename.lastIndexOf('.');
+
+  if (lastDotIndex <= 0) {
+    return '';
+  }
+
+  return filename.slice(lastDotIndex).toLowerCase();
+}
+
+function isLikelyHtmlPageUrl(url: URL): boolean {
+  if (url.searchParams.has('ddownload')) {
+    return false;
+  }
+
+  return !NON_HTML_EXTENSIONS.has(getLowercasePathExtension(url.pathname));
 }
 
 async function fetchSitemapXml(sitemapUrl: string): Promise<string> {
@@ -77,6 +137,10 @@ async function collectUrlsFromSitemap(
 
     const parsedUrl = parseScanUrl(locValue);
     const normalizedPageUrl = normalizeUrl(parsedUrl);
+
+    if (!isLikelyHtmlPageUrl(parsedUrl)) {
+      continue;
+    }
 
     if (seenPageUrls.has(normalizedPageUrl)) {
       continue;
